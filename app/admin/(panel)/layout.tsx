@@ -3,19 +3,19 @@ import Link from "next/link";
 import AdminNav from "@/components/admin/AdminNav";
 import { logout } from "@/lib/actions";
 import { requireAdmin } from "@/lib/auth";
-import { getStore } from "@/lib/store";
+import { countNewOrders, getStore } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const { settings, orders } = await getStore();
+  const [{ settings }, newOrders] = await Promise.all([getStore(), countNewOrders()]);
   return (
     <div className="admin">
       <header className="admin-head">
         <div className="wrap">
           <Link href="/" className="logo">{settings.storeName}</Link>
-          <AdminNav newOrders={orders.filter((o) => o.status === "new").length} />
+          <AdminNav newOrders={newOrders} />
           <form action={logout}><button className="text-btn">Sign out</button></form>
         </div>
       </header>

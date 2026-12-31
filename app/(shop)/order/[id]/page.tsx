@@ -4,14 +4,13 @@ import { notFound } from "next/navigation";
 import ClearBag from "@/components/ClearBag";
 import { WhatsAppIcon } from "@/components/icons";
 import { rupees, whatsappLink } from "@/lib/shop";
-import { getStore } from "@/lib/store";
+import { getOrder, getStore } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Order placed", robots: { index: false } };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { orders, settings } = await getStore();
-  const order = orders.find((o) => o.id === id);
+  const [order, { settings }] = await Promise.all([getOrder(id), getStore()]);
   if (!order) notFound();
 
   const message = [

@@ -4,12 +4,15 @@ const config: NextConfig = {
   images: {
     localPatterns: [
       { pathname: "/images/**", search: "" },
-      { pathname: "/uploads/**", search: "" },
     ],
+    // Product photos added from /admin
+    remotePatterns: process.env.SUPABASE_URL
+      ? [new URL("/storage/v1/object/public/products/**", process.env.SUPABASE_URL)]
+      : [],
   },
   experimental: {
-    // Room for several full-size phone photos per product; they are shrunk on save.
-    serverActions: { bodySizeLimit: "50mb" },
+    // Just under Vercel's own limit. Photos are shrunk in the browser first.
+    serverActions: { bodySizeLimit: "4mb" },
   },
 };
 

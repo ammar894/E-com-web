@@ -2,13 +2,29 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { saveProduct } from "@/lib/actions";
+import { saveProduct, uploadPhoto } from "@/lib/actions";
 import { CATEGORIES, SIZES, type Product } from "@/lib/shop";
 import Field from "../Field";
 import Price from "../Price";
 import { useForm } from "../useForm";
 
-type Photo = { url: string; file?: File };
+type Photo = { url: string; file?: File; saved?: string };
+
+/** Shrinks a photo in the browser so phone pictures of any size can be uploaded. */
+async function shrink(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / bitmap.width, 2400 / bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "#fff"; // transparent areas would turn black in a JPEG
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("unreadable"))), "image/jpeg", 0.9));
+}
 
 const toNumber = (s: string) => {
   const n = Number(s.replace(/[,\s]/g, ""));
@@ -16,11 +32,13 @@ const toNumber = (s: string) => {
 };
 
 export default function ProductForm({ product }: { product?: Product }) {
-  const { state, pending, ref, submit } = useForm(saveProduct);
+  const { state, pending, ref, send } = useForm(saveProduct);
   const e = state.errors ?? {};
   const [original, setOriginal] = useState(product?.originalPrice?.toString() ?? "");
   const [discounted, setDiscounted] = useState(product?.discountedPrice?.toString() ?? "");
   const [photos, setPhotos] = useState<Photo[]>(product?.images.map((url) => ({ url })) ?? []);
+  const [progress, setProgress] = useState("");
+  const [photoError, setPhotoError] = useState("");
   const [dragging, setDragging] = useState(false);
 
   // Free the browser's preview memory when leaving the form.
@@ -36,19 +54,45 @@ export default function ProductForm({ product }: { product?: Product }) {
     setPhotos((prev) => [...prev, ...next]);
   };
 
+  const uploadAll = async () => {
+    const waiting = photos.filter((p) => p.file && !p.saved).length;
+    let done = 0;
+    const urls: string[] = [];
+    for (const p of photos) {
+      if (p.file && !p.saved) {
+        setProgress(`Uploading photo ${++done} of ${waiting}…`);
+        const fd = new FormData();
+        fd.set("file", await shrink(p.file), "photo.jpg");
+        const { url, error } = await uploadPhoto(fd);
+        if (!url) throw new Error(error);
+        p.saved = url; // kept, so trying again doesn't upload it twice
+      }
+      urls.push(p.saved ?? p.url);
+    }
+    return urls;
+  };
+
+  const onSubmit = async (ev: React.FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    if (progress || pending) return;
+    const fd = new FormData(ev.currentTarget);
+    setPhotoError("");
+    try {
+      fd.set("images", JSON.stringify(await uploadAll()));
+      send(fd);
+    } catch {
+      setPhotoError("A photo couldn't be uploaded. Check your connection, and use JPG, PNG or WebP.");
+    } finally {
+      setProgress("");
+    }
+  };
+
   const preview = { originalPrice: toNumber(original), discountedPrice: toNumber(discounted) };
   const hasPrice = preview.originalPrice != null || preview.discountedPrice != null;
 
   return (
     <form ref={ref} className="product-form" noValidate
-      onSubmit={submit((fd) => {
-        let n = 0;
-        fd.set("order", JSON.stringify(photos.map((p) => {
-          if (!p.file) return p.url;
-          fd.append("files", p.file);
-          return `new:${n++}`;
-        })));
-      })}>
+      onSubmit={onSubmit}>
       <input type="hidden" name="id" value={product?.id ?? ""} />
 
       <section className="stack">
@@ -62,7 +106,7 @@ export default function ProductForm({ product }: { product?: Product }) {
           <strong>Add photos</strong>
           <span className="muted">Tap to choose, or drop them here. Up to 6, portrait works best.</span>
         </label>
-        {e.images && <p className="error" role="alert">{e.images}</p>}
+        {(photoError || e.images) && <p className="error" role="alert">{photoError || e.images}</p>}
         {photos.length > 0 && (
           <ul className="photo-list">
             {photos.map((p, i) => (
@@ -122,7 +166,7 @@ export default function ProductForm({ product }: { product?: Product }) {
 
       {state.message && <p className="error" role="alert">{state.message}</p>}
       <div className="form-foot">
-        <button className="btn" disabled={pending}>{pending ? "Saving…" : "Save product"}</button>
+        <button className="btn" disabled={pending || !!progress}>{progress || (pending ? "Saving…" : "Save product")}</button>
         <Link className="text-btn" href="/admin">Cancel</Link>
       </div>
     </form>

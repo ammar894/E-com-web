@@ -15,11 +15,12 @@ export function useForm(action: (state: FormState, fd: FormData) => Promise<Form
     if (state.errors) ref.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
   }, [state]);
 
+  const send = (fd: FormData) => startTransition(() => dispatch(fd));
   const submit = (extra?: (fd: FormData) => void) => (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     extra?.(fd);
-    startTransition(() => dispatch(fd));
+    send(fd);
   };
-  return { state, pending, ref, submit };
+  return { state, pending, ref, submit, send };
 }

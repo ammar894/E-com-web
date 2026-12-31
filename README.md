@@ -8,7 +8,7 @@ Server-rendered Next.js shop with cash-on-delivery checkout, WhatsApp chat and a
     npm run dev                       # while editing code
     npm run build && npm start        # the real thing, on http://localhost:3001
 
-Copy `.env.example` to `.env.local` and fill in both values first.
+Copy `.env.example` to `.env.local` and fill in the values first.
 
 ## Admin
 
@@ -28,8 +28,12 @@ Open `/admin` and sign in with `ADMIN_PASSWORD` from `.env.local`.
 
 ## Data and hosting
 
-Products, orders, settings and uploaded photos are stored in `data/`. Back that folder up.
-Host on a server with a permanent disk (a VPS, for example) and run a single instance.
-Serverless hosts such as Vercel erase local files, so they need a database and file storage instead.
+Products, orders and settings are in a Supabase database; photos are in its `products` storage bucket.
+Only the server talks to Supabase, using the secret key. The public API key can read nothing.
+
+To set up a new Supabase project, run `npx supabase db push` against it with the files in `supabase/migrations`.
+
+On Vercel, set `ADMIN_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as
+environment variables. `vercel.json` runs the server in Mumbai, next to the database.
 
 Animation speeds are `--fast` (200ms) and `--slow` (400ms) at the top of `app/globals.css`.

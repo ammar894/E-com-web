@@ -55,17 +55,17 @@ export default async function Shop({ searchParams }: { searchParams: Search }) {
       <h1>{f.title}</h1>
       <div className="filters">
         <nav className="chips" aria-label="Filter clothes">
-          <Link scroll={false} href={href({ category: "" })} aria-current={!f.category ? "true" : undefined}>All</Link>
+          <Link prefetch scroll={false} href={href({ category: "" })} aria-current={!f.category ? "true" : undefined}>All</Link>
           {CATEGORIES.map((c) => (
-            <Link key={c.slug} scroll={false} href={href({ category: c.slug })} aria-current={f.category === c.slug ? "true" : undefined}>{c.name}</Link>
+            <Link prefetch key={c.slug} scroll={false} href={href({ category: c.slug })} aria-current={f.category === c.slug ? "true" : undefined}>{c.name}</Link>
           ))}
-          <Link scroll={false} className="chip-sale" href={href({ sale: !f.sale })} aria-current={f.sale ? "true" : undefined}>On sale</Link>
+          <Link prefetch scroll={false} className="chip-sale" href={href({ sale: !f.sale })} aria-current={f.sale ? "true" : undefined}>On sale</Link>
         </nav>
         <SortSelect value={f.sort} hrefs={{ new: href({ sort: "new" }), low: href({ sort: "low" }), high: href({ sort: "high" }) }} />
       </div>
       <p className="muted" role="status">{shown.length} {shown.length === 1 ? "piece" : "pieces"}</p>
       {shown.length ? (
-        <div className="grid">{shown.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}</div>
+        <div className="grid">{shown.map((p, i) => <ProductCard key={p.id} product={p} index={i} eager={i < 4} />)}</div>
       ) : (
         <div className="empty">
           <p>Nothing matches that. Try a different word or clear the filters.</p>

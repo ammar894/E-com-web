@@ -6,9 +6,6 @@ import "./globals.css";
 const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
 const display = Tenor_Sans({ subsets: ["latin"], weight: "400", variable: "--font-display" });
 
-// Render every page on request, so admin changes show immediately.
-export const dynamic = "force-dynamic";
-
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export async function generateMetadata(): Promise<Metadata> {

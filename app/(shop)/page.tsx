@@ -35,7 +35,7 @@ export default async function Home() {
             {tiles.map((c, i) => (
               <Reveal key={c.slug} delay={i * 60}>
                 <Link href={`/shop?category=${c.slug}`} className="tile">
-                  <span className="tile-photo"><Image src={c.image} alt="" fill sizes="(max-width: 700px) 50vw, 25vw" /></span>
+                  <span className="tile-photo"><Image src={c.image} alt="" fill sizes="(max-width: 700px) 46vw, (max-width: 1440px) 22vw, 320px" /></span>
                   <strong>{c.name}</strong>
                   <span className="muted">{c.note}</span>
                 </Link>
@@ -64,7 +64,7 @@ export default async function Home() {
           <h2>New in</h2>
           <Link className="text-btn" href="/shop">View all clothes</Link>
         </div>
-        <div className="grid">
+        <div className="grid grid-new">
           {available.slice(0, 8).map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
         </div>
       </section>

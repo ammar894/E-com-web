@@ -9,15 +9,21 @@ export default function Reveal({ children, className = "", delay = 0 }: {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
-    // Leave alone anything already on screen, so nothing flickers on load.
-    if (el.getBoundingClientRect().top < window.innerHeight) return;
-    el.classList.add("before-reveal");
+    let hidden = false;
+    // The observer reports the starting position too, without forcing a layout for every card.
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      el.classList.add("revealed");
-      el.classList.remove("before-reveal");
+      if (!entry.isIntersecting && !hidden && entry.boundingClientRect.top > 0) {
+        hidden = true;
+        el.classList.add("before-reveal");
+        return;
+      }
+      // Leave alone anything already on screen, so nothing flickers on load.
+      if (hidden) {
+        el.classList.add("revealed");
+        el.classList.remove("before-reveal");
+      }
       observer.disconnect();
-    }, { rootMargin: "0px 0px -40px" });
+    });
     observer.observe(el);
     return () => { observer.disconnect(); el.classList.remove("before-reveal"); };
   }, []);

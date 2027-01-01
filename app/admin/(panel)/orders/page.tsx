@@ -1,13 +1,13 @@
 import StatusSelect from "@/components/admin/StatusSelect";
 import { requireAdmin } from "@/lib/auth";
 import { normalizePhone, rupees, whatsappLink } from "@/lib/shop";
-import { getOrders, getStore } from "@/lib/store";
+import { getOrders, getLiveStore } from "@/lib/store";
 
 const when = new Intl.DateTimeFormat("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
 
 export default async function Orders() {
   await requireAdmin();
-  const [orders, { settings }] = await Promise.all([getOrders(), getStore()]);
+  const [orders, { settings }] = await Promise.all([getOrders(), getLiveStore()]);
   return (
     <>
       <h1>Orders</h1>

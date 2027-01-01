@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { requireAdmin, signIn, signOut } from "./auth";
@@ -9,7 +9,7 @@ import {
   type OrderLine, type OrderStatus,
 } from "./shop";
 import {
-  createOrder, createProduct, deletePhotos, getStore, isShopPhoto, removeProduct,
+  STORE_TAG, createOrder, createProduct, deletePhotos, getLiveStore, isShopPhoto, removeProduct,
   storePhoto, updateOrderStatus, updateProduct, updateSettings,
 } from "./store";
 
@@ -47,7 +47,7 @@ export async function placeOrder(_: FormState, fd: FormData): Promise<FormState>
     return { message: "Your bag is empty. Add something before ordering." };
 
   // Names and prices come from the shop's own data, never from the browser.
-  const { products, settings } = await getStore();
+  const { products, settings } = await getLiveStore();
   const lines: OrderLine[] = [];
   for (const entry of cart) {
     const product = products.find((p) => p.id === entry?.id);
@@ -115,7 +115,7 @@ export async function uploadPhoto(fd: FormData): Promise<{ url?: string; error?:
 export async function saveProduct(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   const id = text(fd, "id");
-  const existing = id ? (await getStore()).products.find((p) => p.id === id) : undefined;
+  const existing = id ? (await getLiveStore()).products.find((p) => p.id === id) : undefined;
   if (id && !existing) return { message: "This product was deleted. Go back and add it again." };
 
   const errors: Record<string, string> = {};
@@ -156,14 +156,14 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
   } else {
     await createProduct(fields);
   }
-  revalidatePath("/", "layout");
+  updateTag(STORE_TAG);
   redirect("/admin?saved=1");
 }
 
 export async function deleteProduct(id: string) {
   await requireAdmin();
   await removeProduct(id);
-  revalidatePath("/", "layout");
+  updateTag(STORE_TAG);
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus) {
@@ -188,6 +188,6 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
   if (saleActive && !saleTitle) errors.saleTitle = "Give the sale a title, or switch the banner off.";
   if (Object.keys(errors).length) return { errors };
   await updateSettings({ storeName, whatsapp, deliveryFee, saleActive, saleTitle, saleText: text(fd, "saleText", 200) });
-  revalidatePath("/", "layout");
+  updateTag(STORE_TAG);
   return { ok: true, message: "Settings saved." };
 }

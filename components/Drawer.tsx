@@ -10,8 +10,20 @@ export default function Drawer({ open, onClose, side, label, children }: {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+    }
     if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  // Hold the page still behind the drawer, filling the scrollbar's space so nothing jumps sideways.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    root.style.setProperty("--scrollbar", `${window.innerWidth - root.clientWidth}px`);
+    root.classList.add("locked");
+    return () => root.classList.remove("locked");
   }, [open]);
 
   return (

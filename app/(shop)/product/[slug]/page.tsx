@@ -11,6 +11,11 @@ import { getStore } from "@/lib/store";
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** Builds every product page ahead of time. New products are built on their first visit. */
+export async function generateStaticParams() {
+  return (await getStore()).products.map(({ slug }) => ({ slug }));
+}
+
 async function find(params: Props["params"]) {
   const { slug } = await params;
   const store = await getStore();
@@ -58,7 +63,7 @@ export default async function ProductPage({ params }: Props) {
       {related.length > 0 && (
         <section className="wrap section">
           <h2>You may also like</h2>
-          <div className="grid">{related.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}</div>
+          <div className="grid grid-related">{related.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}</div>
         </section>
       )}
     </>

@@ -6,11 +6,14 @@ import { useState } from "react";
 import type { Product } from "@/lib/shop";
 import ArchClip from "./ArchClip";
 import Price from "./Price";
+import { useIdle } from "./useIdle";
 
 export default function Hero({ looks, sale }: { looks: Product[]; sale: boolean }) {
   const [active, setActive] = useState(0);
+  const idle = useIdle();
   const look = looks[active];
   const next = (active + 1) % looks.length;
+  // The arches crop the sides off, so the photos need to be wider than their frames (see sizes).
   return (
     <section className="hero">
       <ArchClip />
@@ -37,9 +40,9 @@ export default function Hero({ looks, sale }: { looks: Product[]; sale: boolean 
             <div className="hero-main">
             <div className="arch arch-main">
               <div className="arch-photo">
-                {looks.map((p, i) => (
-                  <Image key={p.id} src={p.images[0]} alt={i === active ? p.name : ""} fill sizes="(max-width: 860px) 80vw, 36vw"
-                    className={i === active ? "on" : ""} preload={i === 0} />
+                {looks.map((p, i) => (idle || i === active) && (
+                  <Image key={p.id} src={p.images[0]} alt={i === active ? p.name : ""} fill sizes="(max-width: 860px) 75vw, (max-width: 1100px) 52vw, (max-width: 1440px) 42vw, 640px"
+                    className={i === active ? "on" : ""} preload={i === 0} fetchPriority={i === 0 ? "high" : undefined} />
                 ))}
               </div>
             </div>
@@ -51,8 +54,8 @@ export default function Hero({ looks, sale }: { looks: Product[]; sale: boolean 
             {looks.length > 1 && (
               <button type="button" className="arch arch-next" onClick={() => setActive(next)} aria-label={`Next look: ${looks[next].name}`}>
                 <span className="arch-photo">
-                  {looks.map((p, i) => (
-                    <Image key={p.id} src={p.images[0]} alt="" fill sizes="20vw" className={i === next ? "on" : ""} />
+                  {looks.map((p, i) => (idle || i === next) && (
+                    <Image key={p.id} src={p.images[0]} alt="" fill sizes="(max-width: 860px) 43vw, (max-width: 1100px) 30vw, (max-width: 1440px) 24vw, 370px" className={i === next ? "on" : ""} />
                   ))}
                 </span>
               </button>

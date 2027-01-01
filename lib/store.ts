@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import type { Order, OrderStatus, Product, Settings } from "./shop";
 
@@ -11,7 +12,7 @@ function connect() {
   if (!url || !key) throw new Error("Set SUPABASE_URL and SUPABASE_SECRET_KEY. See README.md.");
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
-    // Always read live data; Next would otherwise be free to cache these requests.
+    // Requests themselves are never cached. getStore below decides what is.
     global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
   });
 }
@@ -65,9 +66,9 @@ export async function removeProduct(id: string) {
   await deletePhotos(rows.flatMap((r) => r.images as string[]));
 }
 
-// ---------- Shop data, read once per request ----------
+// ---------- Shop data ----------
 
-export const getStore = cache(async (): Promise<{ products: Product[]; settings: Settings }> => {
+async function readStore(): Promise<{ products: Product[]; settings: Settings }> {
   const [products, settings] = await Promise.all([
     db().from("products").select("*").order("created_at", { ascending: false }),
     db().from("settings").select("*").single(),
@@ -80,7 +81,19 @@ export const getStore = cache(async (): Promise<{ products: Product[]; settings:
       saleActive: s.sale_active, saleTitle: s.sale_title, saleText: s.sale_text,
     },
   };
-});
+}
+
+/** Admin changes clear this tag, so they show straight away. */
+export const STORE_TAG = "store";
+
+/** For shop pages: a saved copy, so visitors don't wait for the database. */
+export const getStore = cache(unstable_cache(readStore, ["store", url ?? ""], {
+  tags: [STORE_TAG],
+  revalidate: 300, // picks up edits made directly in Supabase
+}));
+
+/** For orders and the admin area, which must see the database as it is now. */
+export const getLiveStore = cache(readStore);
 
 export async function updateSettings(s: Settings) {
   check(await db().from("settings").update({

@@ -4,11 +4,11 @@ import DeleteButton from "@/components/admin/DeleteButton";
 import Price from "@/components/Price";
 import { requireAdmin } from "@/lib/auth";
 import { categoryName } from "@/lib/shop";
-import { getStore } from "@/lib/store";
+import { getLiveStore } from "@/lib/store";
 
 export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   await requireAdmin();
-  const { products } = await getStore();
+  const { products } = await getLiveStore();
   const { saved } = await searchParams;
   return (
     <>

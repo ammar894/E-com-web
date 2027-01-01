@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import ClearBag from "@/components/ClearBag";
 import { WhatsAppIcon } from "@/components/icons";
 import { rupees, whatsappLink } from "@/lib/shop";
@@ -9,6 +10,7 @@ import { getOrder, getStore } from "@/lib/store";
 export const metadata: Metadata = { title: "Order placed", robots: { index: false } };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  await connection(); // customer details: never saved as a prebuilt page
   const { id } = await params;
   const [order, { settings }] = await Promise.all([getOrder(id), getStore()]);
   if (!order) notFound();

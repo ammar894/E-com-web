@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import ProductForm from "@/components/admin/ProductForm";
 import { requireAdmin } from "@/lib/auth";
-import { getStore } from "@/lib/store";
+import { getLiveStore } from "@/lib/store";
 
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const product = (await getStore()).products.find((p) => p.id === id);
+  const product = (await getLiveStore()).products.find((p) => p.id === id);
   if (!product) notFound();
   return <><h1>Edit product</h1><ProductForm product={product} /></>;
 }
